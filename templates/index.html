@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Video Title & Cover Generator</title>
+    <style>
+        :root {
+            --primary: #FF0000;
+            --dark: #212121;
+            --light-gray: #f9f9f9;
+            --text: #030303;
+        }
+
+        body {
+            font-family: 'Roboto', sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: #fff;
+            color: var(--text);
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+        }
+
+        header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 30px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #e5e5e5;
+        }
+
+        .logo {
+            color: var(--primary);
+            font-size: 24px;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+        }
+
+        .logo-icon {
+            margin-right: 8px;
+        }
+
+        .upload-container {
+            border: 2px dashed #ccc;
+            border-radius: 8px;
+            padding: 30px;
+            text-align: center;
+            margin-bottom: 30px;
+            background-color: var(--light-gray);
+            transition: all 0.3s;
+        }
+
+        .upload-container:hover {
+            border-color: var(--primary);
+        }
+
+        .btn {
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 2px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        .btn:disabled {
+            opacity: 0.7;
+            cursor: not-allowed;
+        }
+
+        .result-container {
+            display: none;
+            margin-top: 30px;
+            animation: fadeIn 0.5s;
+        }
+
+        .title-options {
+            display: none;
+            margin: 20px 0;
+        }
+
+        .title-option {
+            padding: 15px;
+            margin: 10px 0;
+            border: 1px solid #e5e5e5;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .title-option:hover {
+            border-color: var(--primary);
+            background-color: rgba(255, 0, 0, 0.05);
+        }
+
+        .title-option.selected {
+            border-color: var(--primary);
+            background-color: rgba(255, 0, 0, 0.1);
+        }
+
+        .cover-image {
+            max-width: 100%;
+            border-radius: 4px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            margin: 20px 0;
+        }
+
+        .spinner {
+            border: 4px solid rgba(0, 0, 0, 0.1);
+            border-radius: 50%;
+            border-top: 4px solid var(--primary);
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 15px;
+        }
+
+        .error {
+            color: var(--primary);
+            padding: 10px;
+            background-color: rgba(255, 0, 0, 0.1);
+            border-radius: 4px;
+            display: none;
+            margin: 10px 0;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .step {
+            margin-bottom: 30px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid #e5e5e5;
+        }
+
+        .step-title {
+            font-size: 18px;
+            font-weight: 500;
+            margin-bottom: 10px;
+            color: var(--primary);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="logo">
+                <svg class="logo-icon" width="24" height="24" viewBox="0 0 24 24" fill="#FF0000">
+                    <path d="M19.615 3.184c-3.604-.246-11.631-.245-15.23 0-3.897.266-4.356 2.62-4.385 8.816.029 6.185.484 8.549 4.385 8.816 3.6.245 11.626.246 15.23 0 3.897-.266 4.356-2.62 4.385-8.816-.029-6.185-.484-8.549-4.385-8.816zm-10.615 12.816v-8l8 3.993-8 4.007z"></path>
+                </svg>
+                <span>Video Title & Cover Generator</span>
+            </div>
+        </header>
+
+        <div class="step">
+            <div class="step-title">1. Upload Your Video</div>
+            <div class="upload-container" id="dropArea">
+                <div style="font-size: 48px; margin-bottom: 15px;">📁</div>
+                <div style="margin-bottom: 20px;">
+                    <p>Drag and drop your video file here</p>
+                    <p>or</p>
+                </div>
+                <button class="btn" id="selectFileBtn">Select File</button>
+                <input type="file" id="fileInput" accept="video/*" style="display: none;">
+            </div>
+            <div class="error" id="errorMessage"></div>
+            <div class="loading" id="loadingStep1">
+                <div class="spinner"></div>
+                <p>Analyzing your video and generating titles...</p>
+            </div>
+        </div>
+
+        <div class="step" id="step2" style="display: none;">
+            <div class="step-title">2. Choose Your Preferred Title</div>
+            <div id="titleOptions" class="title-options"></div>
+            <div style="text-align: center;">
+                <button class="btn" id="confirmTitleBtn" disabled>Confirm Selection</button>
+            </div>
+            <div class="loading" id="loadingStep2">
+                <div class="spinner"></div>
+                <p>Generating your perfect cover with the selected title...</p>
+            </div>
+        </div>
+
+        <div class="step" id="step3" style="display: none;">
+            <div class="step-title">3. Preview Generated Cover</div>
+            <div style="text-align: center;">
+                <img class="cover-image" id="previewCover" src="" alt="Preview cover" style="max-width: 500px;">
+                <div style="margin-top: 15px;">
+                    <span>Initial quality score: </span>
+                    <span id="previewScore">0</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="result-container" id="finalResult" style="display: none;">
+            <div class="step-title">Final Result</div>
+            <div style="text-align: center;">
+                <img class="cover-image" id="finalCover" src="" alt="Final cover" style="max-width: 500px;">
+                <div style="margin-top: 15px;">
+                    <span>Final optimized score: </span>
+                    <span id="finalScore">0</span>
+                </div>
+                <button class="btn" id="downloadBtn" style="margin-top: 20px;">Download Cover</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentFile = null;
+        let titlesData = null;
+        let selectedTitle = null;
+
+        document.addEventListener('DOMContentLoaded', function() {
+            const dropArea = document.getElementById('dropArea');
+            const fileInput = document.getElementById('fileInput');
+            const selectFileBtn = document.getElementById('selectFileBtn');
+            const loadingStep1 = document.getElementById('loadingStep1');
+            const loadingStep2 = document.getElementById('loadingStep2');
+            const errorMessage = document.getElementById('errorMessage');
+            const titleOptions = document.getElementById('titleOptions');
+            const confirmTitleBtn = document.getElementById('confirmTitleBtn');
+            const step2 = document.getElementById('step2');
+            const step3 = document.getElementById('step3');
+            const finalResult = document.getElementById('finalResult');
+            const previewCover = document.getElementById('previewCover');
+            const previewScore = document.getElementById('previewScore');
+            const finalCover = document.getElementById('finalCover');
+            const finalScore = document.getElementById('finalScore');
+            const downloadBtn = document.getElementById('downloadBtn');
+
+            // Drag and drop handlers
+            ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+                dropArea.addEventListener(eventName, preventDefaults, false);
+            });
+
+            ['dragenter', 'dragover'].forEach(eventName => {
+                dropArea.addEventListener(eventName, highlight, false);
+            });
+
+            ['dragleave', 'drop'].forEach(eventName => {
+                dropArea.addEventListener(eventName, unhighlight, false);
+            });
+
+            dropArea.addEventListener('drop', handleDrop, false);
+            selectFileBtn.addEventListener('click', () => fileInput.click());
+            fileInput.addEventListener('change', handleFiles);
+
+            confirmTitleBtn.addEventListener('click', generateFinalCover);
+            downloadBtn.addEventListener('click', downloadCover);
+
+            function preventDefaults(e) {
+                e.preventDefault();
+                e.stopPropagation();
+            }
+
+            function highlight() {
+                dropArea.style.borderColor = '#FF0000';
+            }
+
+            function unhighlight() {
+                dropArea.style.borderColor = '#ccc';
+            }
+
+            function handleDrop(e) {
+                const dt = e.dataTransfer;
+                const files = dt.files;
+                if (files.length > 0) {
+                    handleFiles({ target: { files: files } });
+                }
+            }
+
+            function handleFiles(e) {
+                const files = e.target.files;
+                if (files.length === 0) return;
+
+                const file = files[0];
+                if (!file.type.startsWith('video/')) {
+                    showError('Please upload a video file (MP4, MOV, AVI, etc.)');
+                    return;
+                }
+
+                currentFile = file;
+                uploadFile(file);
+            }
+
+            function uploadFile(file) {
+                hideError();
+                loadingStep1.style.display = 'block';
+
+                const formData = new FormData();
+                formData.append('file', file);
+
+                fetch('/process', {
+                    method: 'POST',
+                    body: formData
+                })
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error(`HTTP error! Status: ${response.status}`);
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    loadingStep1.style.display = 'none';
+
+                    if (data.error) {
+                        showError(data.error);
+                        return;
+                    }
+
+                    // Show title selection step
+                    titlesData = data;
+                    step2.style.display = 'block';
+
+                    // Display title options
+                    titleOptions.innerHTML = `
+                        <div class="title-option" data-model="pegasus">
+                            <strong>Option 1 (Pegasus):</strong>
+                            <p>${data.titles.pegasus}</p>
+                        </div>
+                        <div class="title-option" data-model="bart">
+                            <strong>Option 2 (BART):</strong>
+                            <p>${data.titles.bart}</p>
+                        </div>
+                        <div class="title-option" data-model="gpt2">
+                            <strong>Option 3 (GPT-2):</strong>
+                            <p>${data.titles.gpt2}</p>
+                        </div>
+                    `;
+
+                    // Show preview cover
+                    if (data.preview_cover) {
+                        step3.style.display = 'block';
+                        previewCover.src = data.preview_cover;
+                        previewScore.textContent = data.simple_score.toFixed(2);
+                    }
+
+                    // Add click handlers for title options
+                    document.querySelectorAll('.title-option').forEach(option => {
+                        option.addEventListener('click', function() {
+                            document.querySelectorAll('.title-option').forEach(opt => {
+                                opt.classList.remove('selected');
+                            });
+                            this.classList.add('selected');
+                            selectedTitle = this.getAttribute('data-model');
+                            confirmTitleBtn.disabled = false;
+                        });
+                    });
+                })
+                .catch(error => {
+                    loadingStep1.style.display = 'none';
+                    showError('Failed to process video: ' + error.message);
+                    console.error('Error:', error);
+                });
+            }
+
+            function generateFinalCover() {
+                if (!selectedTitle || !titlesData) return;
+
+                loadingStep2.style.display = 'block';
+                confirmTitleBtn.disabled = true;
+
+                const selectedTitleText = titlesData.titles[selectedTitle];
+
+                fetch('/generate_final', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        filename: titlesData.filename,
+                        title_choice: selectedTitleText
+                    })
+                })
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error(`HTTP error! Status: ${response.status}`);
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    loadingStep2.style.display = 'none';
+
+                    if (data.error) {
+                        showError(data.error);
+                        return;
+                    }
+
+                    // Show final result
+                    finalResult.style.display = 'block';
+                    finalCover.src = data.final_cover;
+                    finalScore.textContent = data.final_score.toFixed(4);
+                })
+                .catch(error => {
+                    loadingStep2.style.display = 'none';
+                    showError('Failed to generate final cover: ' + error.message);
+                    console.error('Error:', error);
+                });
+            }
+
+            function downloadCover() {
+                if (finalCover.src) {
+                    const a = document.createElement('a');
+                    a.href = finalCover.src;
+                    a.download = 'video_cover.jpg';
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                }
+            }
+
+            function showError(message) {
+                errorMessage.textContent = message;
+                errorMessage.style.display = 'block';
+            }
+
+            function hideError() {
+                errorMessage.style.display = 'none';
+            }
+        });
+    </script>
+</body>
+</html>
